@@ -33,6 +33,7 @@
 #include "iceberg/manifest/manifest_entry.h"
 #include "iceberg/manifest/manifest_list.h"
 #include "iceberg/manifest/manifest_reader.h"
+#include "iceberg/manifest/manifest_util_internal.h"
 #include "iceberg/manifest/manifest_writer.h"
 #include "iceberg/manifest/rolling_manifest_writer.h"
 #include "iceberg/metrics/commit_report.h"
@@ -127,11 +128,12 @@ Result<ManifestFile> AddMetadata(const ManifestFile& manifest, std::shared_ptr<F
   ICEBERG_ASSIGN_OR_RAISE(auto partition_type, spec->PartitionType(*schema));
 
   ICEBERG_ASSIGN_OR_RAISE(auto inheritable_metadata, InheritableMetadataFactory::Empty());
+  ICEBERG_ASSIGN_OR_RAISE(auto manifest_io, ManifestFileIO(manifest, io));
   ICEBERG_ASSIGN_OR_RAISE(
       auto reader,
       ManifestReader::Make(manifest.manifest_path, manifest.manifest_length,
-                           std::move(io), schema, spec, std::move(inheritable_metadata),
-                           manifest.first_row_id));
+                           std::move(manifest_io), schema, spec,
+                           std::move(inheritable_metadata), manifest.first_row_id));
   ICEBERG_ASSIGN_OR_RAISE(auto entries, reader->Entries());
 
   PartitionSummary stats(*partition_type);
